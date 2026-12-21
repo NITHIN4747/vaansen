@@ -1,0 +1,19 @@
+[package]
+name = "agent-input"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+agent-types = { path = "../agent-types" }
+agent-vision = { path = "../agent-vision" }
+ashpd = { workspace = true }
+thiserror = { workspace = true }
+tokio = { workspace = true }
+tracing = { workspace = true }

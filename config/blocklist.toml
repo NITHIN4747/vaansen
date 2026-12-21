@@ -1,0 +1,34 @@
+# Deterministic privacy & safety blocklist (checked in agent-safety, never by LLM)
+
+[windows]
+blocked_wm_classes = [
+  "bitwarden",
+  "Bitwarden",
+  "keepassxc",
+  "org.keepassxc.KeePassXC",
+  "1password",
+  "gnome-keyring-prompt",
+  "gcr-prompter",
+  "polkit-gnome-authentication-agent-1",
+]
+
+blocked_title_regexes = [
+  "(?i)password\\s*manager",
+  "(?i)1password",
+  "(?i)bitwarden",
+  "(?i)keepassxc",
+  "(?i)sudo-rs",
+  "(?i)authenticate",
+  "(?i)private\\s*browsing",
+  "(?i)incognito",
+]
+
+[commands]
+approval_required_regexes = [
+  "(?i)\\brm\\s+(-[rf]+|--recursive|--force)",
+  "(?i)\\bsudo(-rs)?\\b",
+  "(?i)\\bcurl\\b.*\\|\\s*(sh|bash)",
+  "(?i)\\bgit\\s+push\\b",
+  "(?i)\\bdd\\s+if=",
+  "(?i)\\bmkfs\\b",
+]

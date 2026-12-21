@@ -1,0 +1,53 @@
+# vaansen default configuration (100% Local-First)
+
+[general]
+default_mode = "guide" # guide | dry_run | drive | background
+local_only = true
+capture_enabled_on_boot = false
+residency_cap_mb = 8192
+min_mem_available_mb = 2048
+
+[hotkeys]
+kill_switch_double_esc_ms = 350
+kill_switch_hotkey = "Super+Shift+X"
+hud_drawer_hotkey = "Super+Shift+A"
+local_lock_hotkey = "Super+Shift+P"
+pointer_abort_delta_px = 12
+
+[llm]
+primary = "ollama" # ollama | llama_vulkan
+llama_server_url = "http://127.0.0.1:8080"
+ollama_url = "http://127.0.0.1:11434"
+ollama_model = "qwen2.5-coder:7b"
+
+[llm.local_vulkan]
+model_path = "~/.local/share/models/Qwen3.5-2B-UD-Q4_K_XL.gguf"
+mmproj_path = "~/.local/share/models/mmproj-F16.gguf"
+flash_attention = false # Mandatory -fa off on Intel Iris Xe Mesa Vulkan
+context_size = 8192
+thinking_mode = false   # Default non-thinking for fast live turns
+
+[llm.sampling.text]
+temperature = 1.0
+top_p = 1.0
+top_k = 20
+min_p = 0.0
+presence_penalty = 2.0
+repetition_penalty = 1.0
+
+[llm.sampling.vision]
+temperature = 0.7
+top_p = 0.8
+top_k = 20
+min_p = 0.0
+presence_penalty = 1.5
+repetition_penalty = 1.0
+
+[stt]
+engine = "parakeet-tamil-kili" # parakeet-tamil-kili | moonshine | indicconformer-ta | sensevoice
+sample_rate_hz = 16000
+vad_frame_samples = 512
+
+[tts]
+engine = "kokoro-int8" # kokoro-int8 | supertonic-3 | piper
+cloud_tts_enabled = false
