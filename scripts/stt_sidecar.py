@@ -36,11 +36,14 @@ class Handler(BaseHTTPRequestHandler):
 
     def _send_json(self, payload: dict) -> None:
         raw = json.dumps(payload).encode("utf-8")
-        self.send_response(200)
-        self.send_header("Content-Type", "application/json")
-        self.send_header("Content-Length", str(len(raw)))
-        self.end_headers()
-        self.wfile.write(raw)
+        try:
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(raw)))
+            self.end_headers()
+            self.wfile.write(raw)
+        except BrokenPipeError:
+            pass
 
     def log_message(self, format: str, *args: object) -> None:
         return
