@@ -1,0 +1,14 @@
+[build]
+jobs = 6 # Prevents OOM on 16 GB RAM while IDE + rust-analyzer + browser are open
+rustc-wrapper = "sccache"
+
+[target.x86_64-unknown-linux-gnu]
+linker = "clang"
+rustflags = ["-C", "link-arg=-fuse-ld=mold"]
+
+[profile.dev]
+debug = "line-tables-only" # Cuts target/ RAM + SSD usage significantly
+incremental = true
+
+[profile.dev.package."*"]
+opt-level = 2 # Keeps Silero VAD + WebP encoding snappy even in debug builds

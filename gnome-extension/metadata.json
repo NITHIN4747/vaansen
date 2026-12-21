@@ -1,0 +1,7 @@
+{
+  "uuid": "vaansen-bridge@vaansen.dev",
+  "name": "Vaansen Bridge",
+  "description": "Exposes focused Wayland window metadata and lock-screen state over session D-Bus for Vaansen privacy auto-pause.",
+  "shell-version": ["48", "49", "50"],
+  "url": "https://github.com/NITHIN4747/vaansen"
+}

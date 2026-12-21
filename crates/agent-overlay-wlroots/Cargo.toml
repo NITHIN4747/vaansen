@@ -1,0 +1,16 @@
+[package]
+name = "agent-overlay-wlroots"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+agent-overlay-ipc = { path = "../agent-overlay-ipc" }
+agent-types = { path = "../agent-types" }
+serde = { workspace = true }

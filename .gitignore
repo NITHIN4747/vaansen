@@ -15,10 +15,53 @@ target
 
 # rustc will dump stack traces when hitting an internal compiler error to PWD
 rustc-ice-*.txt
+Analyzed remote_desktop.rs:L1-140
+Ran list RemoteDesktop async methods in ashpd 0.14.3
+Analyzed remote_desktop.rs:L450-480
+Analyzed remote_desktop.rs:L574-675
+Edited Cargo.toml
+Edited Cargo.toml
+Created Cargo.toml
+Created error.rs
+Created keysym.rs
+Created backend.rs
+Created lib.rs
+Created Cargo.toml
+Created protocol.rs
+Created transport.rs
+Created lib.rs
+Edited extension.js
+Created stylesheet.css
+Ran build and test Phase 4 agent-input and agent-overlay-ipc
 
+[Ritmada](https://t.me/RitmadaPrompt)
+
+`cargo clippy` passed with zero warnings across all 7 crates; `cargo test --all-features` is running now.
+
+[Ritmada](https://t.me/RitmadaPrompt)
+
+Phase 4 (**Input Backend & GNOME Click-Through Overlay**) is implemented and passing all checks in `/home/nithin-k/Projects/vaansen`:
+
+### Implemented Files
+- [crates/agent-input/src/backend.rs](file:///home/nithin-k/Projects/vaansen/crates/agent-input/src/backend.rs) & [keysym.rs](file:///home/nithin-k/Projects/vaansen/crates/agent-input/src/keysym.rs) — `PortalRemoteDesktop` combining `RemoteDesktop` + `Screencast` (`ashpd 0.14.3`), `0600` `restore_token` persistence, `(120, 120)` hot-corner initialization, `NotifyPointerMotionAbsolute` + `NotifyPointerButton` + `NotifyPointerAxisDiscrete` + `NotifyKeyboardKeysym` (ASCII, Unicode `0x0100_0000 | cp`, named keys, and reverse-order modifier release).
+- [crates/agent-overlay-ipc/src/protocol.rs](file:///home/nithin-k/Projects/vaansen/crates/agent-overlay-ipc/src/protocol.rs) & [transport.rs](file:///home/nithin-k/Projects/vaansen/crates/agent-overlay-ipc/src/transport.rs) — typed `OverlayCommand` / `AnnotationKind` / `ApprovalDecision` JSON protocol, `0600` Unix socket binder (`$XDG_RUNTIME_DIR/vaansen/overlay.sock`), and `GnomeOverlayClient` (`zbus 6` -> `org.vaansen.Bridge.UpdateOverlay`).
+- [gnome-extension/extension.js](file:///home/nithin-k/Projects/vaansen/gnome-extension/extension.js) & [stylesheet.css](file:///home/nithin-k/Projects/vaansen/gnome-extension/stylesheet.css) — non-reactive (`affectsInputRegion: false`) dark-glass Companion Pill (state-colored borders for `idle`, `listening`, `thinking`, `guiding`, `acting`, `paused_privacy`, `aborted`) and Spotlight Ring annotation layer.
+
+### Verification Results
+- `cargo fmt --all -- --check`: passed
+- `cargo clippy --all-targets --all-features -- -D warnings`: passed (0 warnings)
+- `cargo test --all-features`: **17 passed, 0 failed** (`agent-input`: 1, `agent-overlay-ipc`: 1, `agent-vision`: 3, `agent-audio`: 2, `agent-core`: 4, `agent-safety`: 6)
+
+Ready to move to **Phase 5 (`agent-providers` + `agent-router`: Tier 1 fast-path, `llama-server` Vulkan loopback client, Model Residency Manager `<= 8 GB`, and STT/TTS/OCR adapters)**?
 # RustRover
 #  JetBrains specific template is maintained in a separate JetBrains.gitignore that can
 #  be found at https://github.com/github/gitignore/blob/main/Global/JetBrains.gitignore
 #  and can be added to the global gitignore or merged into this file.  For a more nuclear
 #  option (not recommended) you can uncomment the following to ignore the entire idea folder.
 #.idea/
+
+# Local model weights & runtime data (never commit large binaries)
+*.gguf
+*.onnx
+models/
+

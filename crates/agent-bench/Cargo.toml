@@ -1,0 +1,18 @@
+[package]
+name = "agent-bench"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+agent-core = { path = "../agent-core" }
+agent-router = { path = "../agent-router" }
+agent-safety = { path = "../agent-safety" }
+agent-types = { path = "../agent-types" }
+anyhow = { workspace = true }

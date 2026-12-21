@@ -1,0 +1,29 @@
+[package]
+name = "agent-providers"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[features]
+default = []
+# Enable `sherpa` when SHERPA_ONNX_LIB_DIR / SHERPA_ONNX_ARCHIVE_DIR or network archive is available.
+sherpa = ["dep:sherpa-onnx"]
+
+[dependencies]
+agent-types = { path = "../agent-types" }
+agent-vision = { path = "../agent-vision" }
+async-trait = { workspace = true }
+futures-util = { workspace = true }
+reqwest = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+sherpa-onnx = { version = "2.0.4", optional = true }
+thiserror = { workspace = true }
+tokio = { workspace = true }
+tracing = { workspace = true }

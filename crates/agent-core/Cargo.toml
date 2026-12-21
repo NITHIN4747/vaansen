@@ -1,0 +1,30 @@
+[package]
+name = "agent-core"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+agent-audio = { path = "../agent-audio" }
+agent-input = { path = "../agent-input" }
+agent-overlay-ipc = { path = "../agent-overlay-ipc" }
+agent-providers = { path = "../agent-providers" }
+agent-router = { path = "../agent-router" }
+agent-safety = { path = "../agent-safety" }
+agent-types = { path = "../agent-types" }
+agent-vision = { path = "../agent-vision" }
+anyhow = { workspace = true }
+ringbuf = { workspace = true }
+rusqlite = { workspace = true }
+serde = { workspace = true }
+thiserror = { workspace = true }
+tokio = { workspace = true }
+tokio-util = { workspace = true }
+tracing = { workspace = true }
+tracing-subscriber = { workspace = true }
