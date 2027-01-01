@@ -441,6 +441,16 @@ async fn main() -> anyhow::Result<()> {
         .context("register SIGTERM handler")?;
     let mut focus_tick = tokio::time::interval(Duration::from_millis(250));
 
+    let ctl_sock_path = std::env::var_os("XDG_RUNTIME_DIR")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| PathBuf::from("/tmp"))
+        .join("vaansen.sock");
+    let _ = std::fs::remove_file(&ctl_sock_path);
+    let ctl_listener = tokio::net::UnixListener::bind(&ctl_sock_path).ok();
+    if ctl_listener.is_some() {
+        info!(path = %ctl_sock_path.display(), "control socket listening");
+    }
+
     loop {
         tokio::select! {
             res = tokio::signal::ctrl_c() => {
@@ -449,6 +459,53 @@ async fn main() -> anyhow::Result<()> {
             }
             _ = sigterm.recv() => {
                 break;
+            }
+            Ok((mut stream, _)) = async {
+                match ctl_listener.as_ref() {
+                    Some(l) => l.accept().await,
+                    None => std::future::pending().await,
+                }
+            } => {
+                use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
+                let mut line = String::new();
+                if BufReader::new(&mut stream).read_line(&mut line).await.is_ok() {
+                    let cmd = line.trim().to_ascii_lowercase();
+                    let mut guard = ctx.lock().await;
+                    let resp = match cmd.as_str() {
+                        "drive" => {
+                            guard.state.mode = agent_types::AgentMode::Drive;
+                            "mode=Drive".to_owned()
+                        }
+                        "guide" => {
+                            guard.state.mode = agent_types::AgentMode::Guide;
+                            "mode=Guide".to_owned()
+                        }
+                        "toggle" => {
+                            guard.state.mode = match guard.state.mode {
+                                agent_types::AgentMode::Drive => agent_types::AgentMode::Guide,
+                                _ => agent_types::AgentMode::Drive,
+                            };
+                            format!("mode={:?}", guard.state.mode)
+                        }
+                        "abort" => {
+                            guard.state.trigger_abort();
+                            "aborted".to_owned()
+                        }
+                        "pause" => {
+                            guard.state.companion = CompanionState::PausedPrivacy;
+                            "companion=PausedPrivacy".to_owned()
+                        }
+                        "status" => {
+                            format!(
+                                "mode={:?} companion={:?} local_only={}",
+                                guard.state.mode, guard.state.companion, guard.state.local_only
+                            )
+                        }
+                        _ => "unknown".to_owned(),
+                    };
+                    push_pill(services.overlay.as_ref(), &guard.state, None, None).await;
+                    let _ = stream.write_all(format!("{resp}\n").as_bytes()).await;
+                }
             }
             _ = focus_tick.tick() => {
                 if let Some(ref br) = services.bridge {
