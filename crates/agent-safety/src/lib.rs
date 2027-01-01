@@ -141,7 +141,7 @@ impl SafetyPolicy {
 
         if matches!(mode, AgentMode::Guide | AgentMode::DryRun) {
             return match intent {
-                ActionIntent::Annotate { .. } => SafetyVerdict::Allow,
+                ActionIntent::Annotate { .. } | ActionIntent::Reply { .. } => SafetyVerdict::Allow,
                 _ => SafetyVerdict::GuideOnly,
             };
         }

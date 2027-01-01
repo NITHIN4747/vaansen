@@ -82,6 +82,9 @@ pub enum ActionIntent {
         target: LogicalPoint,
         label: String,
     },
+    Reply {
+        text: String,
+    },
     Click {
         target: LogicalPoint,
         button: MouseButton,

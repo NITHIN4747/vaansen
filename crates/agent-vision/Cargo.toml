@@ -13,6 +13,7 @@ workspace = true
 [dependencies]
 agent-types = { path = "../agent-types" }
 ashpd = { workspace = true }
+pipewire = { workspace = true }
 thiserror = { workspace = true }
 tokio = { workspace = true }
 tracing = { workspace = true }

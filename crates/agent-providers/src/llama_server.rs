@@ -5,7 +5,7 @@ use futures_util::StreamExt;
 use serde::{Deserialize, Serialize};
 use tokio::sync::mpsc;
 
-use crate::traits::{ChatMessage, LlmProvider, LlmRequest, LlmStreamChunk, ProviderError};
+use crate::traits::{LlmProvider, LlmRequest, LlmStreamChunk, ProviderError};
 
 #[derive(Clone, Debug)]
 pub struct LlamaServerClient {
@@ -14,9 +14,34 @@ pub struct LlamaServerClient {
 }
 
 #[derive(Serialize)]
+#[serde(untagged)]
+enum OpenAiContent<'a> {
+    Text(&'a str),
+    Parts(Vec<OpenAiContentPart>),
+}
+
+#[derive(Serialize)]
+#[serde(tag = "type", rename_all = "snake_case")]
+enum OpenAiContentPart {
+    Text { text: String },
+    ImageUrl { image_url: OpenAiImageUrl },
+}
+
+#[derive(Serialize)]
+struct OpenAiImageUrl {
+    url: String,
+}
+
+#[derive(Serialize)]
+struct OpenAiChatMessage<'a> {
+    role: &'a str,
+    content: OpenAiContent<'a>,
+}
+
+#[derive(Serialize)]
 struct OpenAiChatReq<'a> {
     model: &'a str,
-    messages: &'a [ChatMessage],
+    messages: Vec<OpenAiChatMessage<'a>>,
     temperature: f32,
     max_tokens: u32,
     stream: bool,
@@ -103,9 +128,32 @@ impl LlmProvider for LlamaServerClient {
                 "json_schema": { "name": "action_intent", "schema": schema }
             })
         });
+        let messages = request
+            .messages
+            .iter()
+            .map(|m| {
+                let content = match &m.image_bmp_base64 {
+                    Some(b64) => OpenAiContent::Parts(vec![
+                        OpenAiContentPart::Text {
+                            text: m.content.clone(),
+                        },
+                        OpenAiContentPart::ImageUrl {
+                            image_url: OpenAiImageUrl {
+                                url: format!("data:image/bmp;base64,{b64}"),
+                            },
+                        },
+                    ]),
+                    None => OpenAiContent::Text(&m.content),
+                };
+                OpenAiChatMessage {
+                    role: &m.role,
+                    content,
+                }
+            })
+            .collect();
         let body = OpenAiChatReq {
             model: &request.model,
-            messages: &request.messages,
+            messages,
             temperature: request.temperature,
             max_tokens: request.max_tokens,
             stream: true,
@@ -227,10 +275,7 @@ mod tests {
             .chat_stream(
                 LlmRequest {
                     model: "qwen3.5:2b".to_owned(),
-                    messages: vec![ChatMessage {
-                        role: "user".to_owned(),
-                        content: "hi".to_owned(),
-                    }],
+                    messages: vec![ChatMessage::text("user", "hi")],
                     temperature: 0.7,
                     max_tokens: 64,
                     json_schema: None,

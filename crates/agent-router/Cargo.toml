@@ -11,7 +11,9 @@ publish = false
 workspace = true
 
 [dependencies]
+agent-providers = { path = "../agent-providers" }
 agent-safety = { path = "../agent-safety" }
 agent-types = { path = "../agent-types" }
+agent-vision = { path = "../agent-vision" }
 serde_json = { workspace = true }
 thiserror = { workspace = true }

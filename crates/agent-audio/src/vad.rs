@@ -26,8 +26,8 @@ impl Default for VadConfig {
         Self {
             start_threshold: 0.55,
             end_threshold: 0.35,
-            min_silence_frames: 12, // ~384 ms at 32 ms/frame
-            pre_speech_frames: 4,   // ~128 ms lookback
+            min_silence_frames: 24, // ~768 ms at 32 ms/frame so natural pauses don't split sentences
+            pre_speech_frames: 7,   // ~224 ms lookback to prevent clipping initial consonants
         }
     }
 }

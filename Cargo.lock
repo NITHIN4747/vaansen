@@ -121,8 +121,10 @@ dependencies = [
 name = "agent-router"
 version = "0.1.0"
 dependencies = [
+ "agent-providers",
  "agent-safety",
  "agent-types",
+ "agent-vision",
  "serde_json",
  "thiserror",
 ]
@@ -151,6 +153,7 @@ version = "0.1.0"
 dependencies = [
  "agent-types",
  "ashpd",
+ "pipewire",
  "thiserror",
  "tokio",
  "tracing",

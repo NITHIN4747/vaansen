@@ -2,12 +2,13 @@
 """Minimal 100% local HTTP STT sidecar for vaansen on 127.0.0.1:10300."""
 
 import json
+import os
 from http.server import BaseHTTPRequestHandler, HTTPServer
 import numpy as np
 from faster_whisper import WhisperModel
 
-MODEL_SIZE = "small.en"
-INITIAL_PROMPT = "Vaansen, Chrome, YouTube, terminal, files, workspace, guide mode, drive mode."
+MODEL_SIZE = os.environ.get("VAANSEN_STT_MODEL", "small.en")
+INITIAL_PROMPT = "Vaansen, Nithin, Edge, Chrome, YouTube."
 print(f"Loading faster-whisper '{MODEL_SIZE}' (int8, cpu)...", flush=True)
 MODEL = WhisperModel(MODEL_SIZE, device="cpu", compute_type="int8", cpu_threads=4)
 print("STT sidecar listening on http://127.0.0.1:10300", flush=True)
@@ -27,8 +28,10 @@ class Handler(BaseHTTPRequestHandler):
         segments, _ = MODEL.transcribe(
             pcm,
             language="en",
-            beam_size=2,
+            beam_size=3,
             vad_filter=False,
+            condition_on_previous_text=False,
+            no_speech_threshold=0.6,
             initial_prompt=INITIAL_PROMPT,
         )
         text = " ".join(seg.text.strip() for seg in segments).strip()
