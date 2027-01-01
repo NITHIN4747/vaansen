@@ -1,5 +1,5 @@
 use std::path::PathBuf;
-use std::sync::atomic::AtomicBool;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
@@ -257,6 +257,7 @@ struct TurnServices {
     latest_frame: LatestFrameBuffer,
     rd_token_store: RestoreTokenStore,
     default_bounds: [LogicalRect; 1],
+    agent_speaking: Arc<AtomicBool>,
 }
 
 fn needs_visual_context(transcript: &str, ui_elements_empty: bool) -> bool {
@@ -433,6 +434,7 @@ async fn main() -> anyhow::Result<()> {
         latest_frame,
         rd_token_store,
         default_bounds,
+        agent_speaking,
     });
 
     let mut sigterm = tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate())
@@ -929,6 +931,16 @@ async fn handle_voice_turn(
                     warn!(%transcript, "dropped unrequested TypeText from LLM");
                 } else if let ActionIntent::Reply { ref text } = intent {
                     agent_caption = Some(text.clone());
+                    let spoken = text.clone();
+                    let speaking_flag = Arc::clone(&svc.agent_speaking);
+                    tokio::spawn(async move {
+                        speaking_flag.store(true, Ordering::Release);
+                        let _ = tokio::process::Command::new("spd-say")
+                            .args(["--wait", &spoken])
+                            .status()
+                            .await;
+                        speaking_flag.store(false, Ordering::Release);
+                    });
                 } else {
                     info!(?intent, ?verdict, "validated LLM action");
                     let expected_wm = guard.current_window.wm_class.clone();
