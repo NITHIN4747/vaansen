@@ -1,3 +1,5 @@
+use std::os::fd::OwnedFd;
+
 use agent_types::{LogicalPoint, ModifierKey, MouseButton};
 use agent_vision::{MonitorGeometry, RestoreTokenStore, frame_to_logical};
 use ashpd::desktop::remote_desktop::{
@@ -5,7 +7,6 @@ use ashpd::desktop::remote_desktop::{
 };
 use ashpd::desktop::screencast::{CursorMode, Screencast, SelectSourcesOptions, SourceType};
 use ashpd::desktop::{PersistMode, Session};
-use tracing::debug;
 
 use crate::error::InputError;
 use crate::keysym::{char_to_x11_keysym, modifier_to_x11_keysym, named_key_to_x11_keysym};
@@ -18,6 +19,14 @@ const BTN_MIDDLE: i32 = 0x112;
 const SAFE_INIT_X: f64 = 120.0;
 const SAFE_INIT_Y: f64 = 120.0;
 
+#[derive(Debug)]
+pub struct PortalStreamInfo {
+    pub pipewire_fd: OwnedFd,
+    pub node_id: u32,
+    pub size: Option<(i32, i32)>,
+    pub position: Option<(i32, i32)>,
+}
+
 pub struct PortalRemoteDesktop {
     proxy: RemoteDesktop,
     session: Session<RemoteDesktop>,
@@ -25,18 +34,13 @@ pub struct PortalRemoteDesktop {
 }
 
 impl PortalRemoteDesktop {
-    pub async fn connect(token_store: &RestoreTokenStore) -> Result<Self, InputError> {
-        let saved_token = token_store.load()?;
+    pub async fn connect_with_screencast() -> Result<(Self, PortalStreamInfo), InputError> {
         let remote_desktop = RemoteDesktop::new().await?;
         let screencast = Screencast::new().await?;
         let session = remote_desktop.create_session(Default::default()).await?;
 
-        let mut dev_opts = SelectDevicesOptions::default()
-            .set_devices(DeviceType::KEYBOARD | DeviceType::POINTER)
-            .set_persist_mode(PersistMode::ExplicitlyRevoked);
-        if let Some(ref token) = saved_token {
-            dev_opts = dev_opts.set_restore_token(Some(token.as_str()));
-        }
+        let dev_opts =
+            SelectDevicesOptions::default().set_devices(DeviceType::KEYBOARD | DeviceType::POINTER);
         remote_desktop.select_devices(&session, dev_opts).await?;
 
         screencast
@@ -46,7 +50,7 @@ impl PortalRemoteDesktop {
                     .set_cursor_mode(CursorMode::METADATA)
                     .set_sources(SourceType::MONITOR)
                     .set_multiple(false)
-                    .set_persist_mode(PersistMode::ExplicitlyRevoked),
+                    .set_persist_mode(PersistMode::DoNot),
             )
             .await?;
 
@@ -55,10 +59,66 @@ impl PortalRemoteDesktop {
             .await?
             .response()?;
 
-        if let Some(token) = response.restore_token() {
-            token_store.save(token)?;
-            debug!("persisted RemoteDesktop restore_token (mode 0600)");
-        }
+        let first = response
+            .streams()
+            .first()
+            .ok_or(InputError::MissingStream)?;
+        let stream_node_id = first.pipe_wire_node_id();
+        let size = first.size();
+        let position = first.position();
+        let pipewire_fd = screencast
+            .open_pipe_wire_remote(&session, Default::default())
+            .await?;
+
+        remote_desktop
+            .notify_pointer_motion_absolute(
+                &session,
+                stream_node_id,
+                SAFE_INIT_X,
+                SAFE_INIT_Y,
+                Default::default(),
+            )
+            .await?;
+
+        let rd = Self {
+            proxy: remote_desktop,
+            session,
+            stream_node_id,
+        };
+        let info = PortalStreamInfo {
+            pipewire_fd,
+            node_id: stream_node_id,
+            size,
+            position,
+        };
+        Ok((rd, info))
+    }
+
+    pub async fn connect(token_store: &RestoreTokenStore) -> Result<Self, InputError> {
+        let _ = token_store;
+        let remote_desktop = RemoteDesktop::new().await?;
+        let screencast = Screencast::new().await?;
+        let session = remote_desktop.create_session(Default::default()).await?;
+
+        let dev_opts =
+            SelectDevicesOptions::default().set_devices(DeviceType::KEYBOARD | DeviceType::POINTER);
+        remote_desktop.select_devices(&session, dev_opts).await?;
+
+        screencast
+            .select_sources(
+                &session,
+                SelectSourcesOptions::default()
+                    .set_cursor_mode(CursorMode::METADATA)
+                    .set_sources(SourceType::MONITOR)
+                    .set_multiple(false)
+                    .set_persist_mode(PersistMode::DoNot),
+            )
+            .await?;
+
+        let response = remote_desktop
+            .start(&session, None, Default::default())
+            .await?
+            .response()?;
 
         let stream_node_id = response
             .streams()
@@ -96,11 +156,7 @@ impl PortalRemoteDesktop {
         Ok(logical)
     }
 
-    pub async fn move_and_click(
-        &self,
-        target: LogicalPoint,
-        button: MouseButton,
-    ) -> Result<(), InputError> {
+    pub async fn hover(&self, target: LogicalPoint) -> Result<(), InputError> {
         self.proxy
             .notify_pointer_motion_absolute(
                 &self.session,
@@ -110,7 +166,10 @@ impl PortalRemoteDesktop {
                 Default::default(),
             )
             .await?;
+        Ok(())
+    }
 
+    pub async fn click_current(&self, button: MouseButton) -> Result<(), InputError> {
         let evdev_btn = match button {
             MouseButton::Left => BTN_LEFT,
             MouseButton::Right => BTN_RIGHT,
@@ -133,6 +192,15 @@ impl PortalRemoteDesktop {
             )
             .await?;
         Ok(())
+    }
+
+    pub async fn move_and_click(
+        &self,
+        target: LogicalPoint,
+        button: MouseButton,
+    ) -> Result<(), InputError> {
+        self.hover(target).await?;
+        self.click_current(button).await
     }
 
     pub async fn scroll(&self, delta_x: i32, delta_y: i32) -> Result<(), InputError> {

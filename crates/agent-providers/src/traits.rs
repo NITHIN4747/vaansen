@@ -24,6 +24,32 @@ pub enum ProviderError {
 pub struct ChatMessage {
     pub role: String,
     pub content: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub image_bmp_base64: Option<String>,
+}
+
+impl ChatMessage {
+    #[must_use]
+    pub fn text(role: impl Into<String>, content: impl Into<String>) -> Self {
+        Self {
+            role: role.into(),
+            content: content.into(),
+            image_bmp_base64: None,
+        }
+    }
+
+    #[must_use]
+    pub fn with_image_bmp(
+        role: impl Into<String>,
+        content: impl Into<String>,
+        image_bmp_base64: Option<String>,
+    ) -> Self {
+        Self {
+            role: role.into(),
+            content: content.into(),
+            image_bmp_base64,
+        }
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
